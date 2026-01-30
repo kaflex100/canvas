@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Admin Login</title>
+    <link rel="manifest" href="manifest.json">
+    <style>
+        body{margin:0;height:100vh;display:flex;align-items:center;justify-content:center;font-family:system-ui,Segoe UI,Roboto,Arial;background:#f3f4f6}
+        .card{width:360px;background:white;padding:20px;border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,0.06)}
+        h1{margin:0 0 8px;font-size:1.25rem}
+        .sub{color:#666;margin-bottom:12px}
+        input{width:100%;padding:10px;margin:8px 0;border:1px solid #ddd;border-radius:8px}
+        .btn{width:100%;padding:10px;border-radius:8px;border:none;background:#1a1a1a;color:#fff;font-weight:700;cursor:pointer}
+        .muted{font-size:0.9rem;color:#666;text-align:center;margin-top:10px}
+        .error{color:#d32f2f;font-size:0.95rem;min-height:20px;margin-top:8px;text-align:center}
+        a.back{display:inline-block;margin-top:8px;color:#444;text-decoration:none;font-size:0.9rem}
+    </style>
+</head>
+<body>
+    <div class="card" role="main" aria-labelledby="adminTitle">
+        <h1 id="adminTitle">Admin Login</h1>
+        <div class="sub">Use admin credentials to access the admin panel</div>
+        <input id="email" type="email" placeholder="Admin email" aria-label="Admin email">
+        <input id="password" type="password" placeholder="Password" aria-label="Password">
+        <button id="loginBtn" class="btn">Sign in</button>
+        <div id="errorMsg" class="error" aria-live="polite"></div>
+        <div class="muted"><a class="back" href="index.html">Back to user login</a></div>
+    </div>
+
+    <script type="module">
+        import { auth, db } from './firebase.js';
+        import { signInWithEmailAndPassword, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
+        import { doc, getDoc } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
+
+        const emailEl = document.getElementById('email');
+        const passEl = document.getElementById('password');
+        const btn = document.getElementById('loginBtn');
+        const err = document.getElementById('errorMsg');
+
+        const setError = (m) => { err.textContent = m || ''; };
+
+        async function attemptAdminLogin() {
+            setError('');
+            const email = emailEl.value.trim();
+            const password = passEl.value;
+            if (!email || !password) return setError('Enter email and password');
+
+            btn.disabled = true; btn.textContent = 'Signing in...';
+            try {
+                const u = await signInWithEmailAndPassword(auth, email, password);
+                // Check role
+                const udoc = await getDoc(doc(db, 'users', u.user.uid));
+                if (!udoc.exists() || udoc.data().role !== 'admin') {
+                    await signOut(auth);
+                    setError('Unauthorized: admin credentials required');
+                    return;
+                }
+                // OK - redirect to admin panel
+                window.location.href = 'admin.html';
+            } catch (e) {
+                console.error('Admin login error', e);
+                setError('Invalid email or password');
+            } finally {
+                btn.disabled = false; btn.textContent = 'Sign in';
+            }
+        }
+
+        btn.addEventListener('click', attemptAdminLogin);
+        [emailEl, passEl].forEach(i => i.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') attemptAdminLogin(); }));
+
+        // If already signed in and admin, go straight in
+        onAuthStateChanged(auth, async (user) => {
+            if (!user) return;
+            try {
+                const udoc = await getDoc(doc(db, 'users', user.uid));
+                if (udoc.exists() && udoc.data().role === 'admin') {
+                    window.location.href = 'admin.html';
+                } else {
+                    // signed-in non-admin: sign out to avoid accidental access
+                    await signOut(auth);
+                }
+            } catch (e) {
+                console.error('Auth check failed', e);
+            }
+        });
+    </script>
+</body>
+</html>
