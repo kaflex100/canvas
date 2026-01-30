@@ -1,6 +1,6 @@
 {
-  "name": "GlassGrade PWA",
-  "short_name": "GlassGrade",
+  "name": "Canvas+2",
+  "short_name": "canvas",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#eef2f5",
