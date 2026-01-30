@@ -1,0 +1,369 @@
+ROLE:
+
+You are a Senior Full-Stack Web Developer with strong expertise in Firebase Authentication and Firestore.
+
+
+TASK:
+
+Build a School Result Management System Web Application using Firebase (Free Tier).
+
+
+==================================================
+
+FILE STRUCTURE (MANDATORY)
+
+==================================================
+
+
+/project-root
+
+│
+
+├── index.html
+
+├── admin.html
+
+├── teacher.html
+
+└── firebase.js
+
+
+IMPORTANT RULE (UPDATED):
+
+- ONLY Firebase credentials (apiKey, authDomain, projectId, etc.) and Firebase initialization
+
+  should be stored in firebase.js.
+
+- All application logic (auth handling, Firestore CRUD, UI logic, listeners, etc.)
+
+  MUST be written in their respective HTML files using JavaScript.
+
+- HTML files may import firebase.js only to access the initialized Firebase app.
+
+
+==================================================
+
+AUTHENTICATION & ROUTING
+
+==================================================
+
+
+index.html:
+
+- Login page using Email and Password
+
+- Firebase Authentication
+
+- After successful login:
+
+  - If role = admin → redirect to admin.html
+
+  - If role = teacher → redirect to teacher.html
+
+- User roles must be stored and checked from Firestore
+
+
+==================================================
+
+ADMIN DASHBOARD (admin.html)
+
+==================================================
+
+
+Admin Features:
+
+
+1. Create Result Project
+
+- Admin can create a new project
+
+- Inputs:
+
+  - Project Name
+
+  - Academic Year (custom input)
+
+  - Class selection: Class 11 or Class 12
+
+  - Add multiple subjects dynamically
+
+
+2. Edit Project
+
+- Admin can edit:
+
+  - Project name
+
+  - Academic year
+
+  - Subjects list (add/remove subjects)
+
+- Changes should reflect in real-time
+
+
+3. Delete Project
+
+- Admin can permanently delete a project
+
+- Confirmation dialog required before deletion
+
+
+4. Auto-Generate Symbol Number Table
+
+- After project creation, generate a result table
+
+- Table structure:
+
+  - First column: Symbol Number
+
+  - Other columns: Added Subjects
+
+- Default rows: 100
+
+- Symbol number format:
+
+  - First two digits = class (11 or 12)
+
+  - Remaining digits = auto-increment number
+
+- Example (Class 11):
+
+  11001
+
+  11002
+
+  ...
+
+  11100
+
+
+5. Add / Delete Rows
+
+- Add Rows:
+
+  - Number input field (default value: 1)
+
+  - Plus (+) button to add rows dynamically
+
+- Delete Rows:
+
+  - Each row must have a delete (🗑️) button
+
+  - Deleting a row updates symbol numbering consistency
+
+
+6. Publish Project
+
+- Publish button at the top of the table
+
+- When published:
+
+  - Project becomes visible on teacher.html
+
+  - Teachers can start entering marks
+
+
+7. Export Results
+
+- Admin can export the result table as:
+
+  - Excel file (.xlsx)
+
+- Export should include:
+
+  - Project name
+
+  - Academic year
+
+  - Class
+
+  - Symbol numbers
+
+  - All subject marks
+
+
+8. Teacher User Management
+
+- Admin can create teacher accounts:
+
+  - Email
+
+  - Password
+
+- Teachers stored in Firestore with role = "teacher"
+
+
+==================================================
+
+TEACHER DASHBOARD (teacher.html)
+
+==================================================
+
+
+Teacher Features:
+
+
+- View only published projects
+
+- Click a project to:
+
+  - Select assigned subject
+
+- Teacher can:
+
+  - Enter and update marks only for their subject
+
+- Marks entered by teachers must:
+
+  - Sync in real-time
+
+  - Automatically reflect in admin dashboard
+
+
+UI / UX REQUIREMENTS:
+
+- Mobile-first design
+
+- Touch-friendly inputs
+
+- Minimal scrolling
+
+- Card-based layout for student rows on mobile
+
+- Table layout allowed on tablets and desktops
+
+
+==================================================
+
+UI / VISUAL IMPROVEMENTS (GLOBAL)
+
+==================================================
+
+
+- Clean, modern dashboard UI
+
+- Consistent color theme
+
+- Icons for actions (edit, delete, export, publish)
+
+- Toast notifications for success/error
+
+- Loading indicators
+
+- Smooth transitions
+
+
+==================================================
+
+RESPONSIVE DESIGN REQUIREMENTS
+
+==================================================
+
+
+- Teacher page: optimized for mobile devices
+
+- Admin page: optimized for laptops/desktops
+
+- Fully responsive layout using CSS Flexbox/Grid
+
+- Horizontal scrolling only where necessary
+
+
+==================================================
+
+REAL-TIME DATA & SECURITY
+
+==================================================
+
+
+- Use Firebase Firestore
+
+- Real-time synchronization between admin and teacher dashboards
+
+- Firebase Security Rules:
+
+  - Teachers can write only to their assigned subject fields
+
+  - Admin has full read/write access
+
+
+==================================================
+
+firebase.js (CRITICAL REQUIREMENTS)
+
+==================================================
+
+
+firebase.js must contain ONLY:
+
+- Firebase configuration object
+
+- Firebase app initialization
+
+- Exported Firebase services (auth, firestore)
+
+
+NO application logic inside firebase.js
+
+
+==================================================
+
+TECH STACK
+
+==================================================
+
+
+- HTML
+
+- CSS
+
+- Vanilla JavaScript
+
+- Firebase Authentication
+
+- Firebase Firestore (Free Tier)
+
+- Client-side Excel export library (e.g., SheetJS)
+
+
+==================================================
+
+EXPECTED OUTPUT
+
+==================================================
+
+
+- Fully functional role-based system
+
+- Editable and deletable projects
+
+- Dynamic row management
+
+- Excel export functionality
+
+- Mobile & desktop optimized UI
+
+- Secure Firebase usage
+
+- Clean, readable, production-ready code
+
+
+==================================================
+
+IMPORTANT
+
+==================================================
+
+
+Generate COMPLETE and WORKING code for:
+
+- index.html
+
+- admin.html
+
+- teacher.html
+
+- firebase.js
+
+
+END OF PROMPT
