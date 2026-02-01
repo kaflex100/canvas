@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GlassGrade Login</title>
+    <link rel="manifest" href="manifest.json">
+    <style>
+        :root {
+            --glass-bg: rgba(255, 255, 255, 0.12);
+            --glass-border: rgba(255, 255, 255, 0.18);
+            --primary: #1a1a1a;
+            --secondary: #2a2a2a;
+            --accent: #808080;
+            --text: #000000;
+            --muted: #cfcfcf;
+        }
+        html,body { height: 100%; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: radial-gradient(1200px 600px at 10% 20%, #f5f6f8 0%, transparent 20%), radial-gradient(900px 500px at 90% 80%, #ececec 0%, transparent 18%), linear-gradient(135deg, #efefef 0%, #e6e6e6 100%);
+            overflow: hidden;
+        }
+
+        /* decorative blobs disabled for better performance on low-end devices */
+        .bg-anim { display: none; }
+
+        .glass-card {
+            position: relative; z-index: 10;
+            background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.08));
+            /* remove heavy backdrop blur for performance */
+            backdrop-filter: none;
+            -webkit-backdrop-filter: none;
+            border: 1px solid var(--glass-border);
+            padding: 2rem 2.25rem;
+            border-radius: 20px;
+            box-shadow: 0 6px 18px rgba(20,20,20,0.06);
+            width: 360px;
+            text-align: center;
+            transform: none;
+            transition: none;
+        }
+        .glass-card:hover { transform: none; }
+
+        .logo-wrap { display:flex; justify-content:center; margin-bottom: 0.75rem; }
+        .logo { width:72px; height:72px; display:block; border-radius: 18px; overflow: visible; }
+        .logo svg { width:100%; height:100%; display:block; }
+        /* logo animation disabled to keep UI static */
+        .logo.animate { animation: none; }
+
+        h1 { color: var(--primary); margin: 0 0 8px 0; font-weight: 700; font-size: 1.25rem; }
+        .sub { color: var(--muted); font-size: 0.95rem; margin-bottom: 14px; }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0;
+            border: 1px solid rgba(0,0,0,0.08);
+            border-radius: 10px;
+            background: rgba(255,255,255,0.95);
+            box-sizing: border-box;
+            outline: none;
+            transition: none;
+        }
+        input:focus { box-shadow: none; border-color: var(--secondary); }
+
+        /* simplified button - no shimmer or pseudo animations */
+        .btn-signin { width: 100%; padding: 12px 16px; margin-top: 12px; border-radius: 10px; border: none; cursor: pointer; color: white; font-weight: 700; background: #1a1a1a; box-shadow: none; }
+        .btn-signin::before { display: none; }
+        .btn-signin:active { transform: none; }
+
+        .error { color: #d32f2f; font-size: 0.9rem; margin-top: 10px; min-height: 20px; }
+        
+        /* Custom Popup Styles (no animations) */
+        .custom-popup {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.45);
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+        }
+
+        .custom-popup.show { display: flex; }
+
+        .popup-content {
+            background: white;
+            padding: 1.25rem;
+            border-radius: 10px;
+            max-width: 450px;
+            width: 90%;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+        }
+        
+        .popup-title {
+            margin: 0 0 1rem 0;
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: var(--primary);
+        }
+        
+        .popup-message {
+            margin-bottom: 1.5rem;
+            color: var(--text);
+            line-height: 1.5;
+        }
+        
+        .popup-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+        
+        .popup-btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: 0.3s;
+        }
+        
+        .popup-btn-primary {
+            background: var(--secondary);
+            color: white;
+            border: 1px solid #333;
+        }
+        
+        .popup-btn-primary:hover {
+            background: var(--primary);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-anim" aria-hidden="true">
+        <span class="blob b1"></span>
+        <span class="blob b2"></span>
+    </div>
+
+    <div class="glass-card" role="main" aria-labelledby="loginTitle">
+        <div class="logo-wrap">
+            <div class="logo" id="logo" aria-hidden="true">
+                <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+                    <defs>
+                        <linearGradient id="g1" x1="0" x2="1" y1="0" y2="1">
+                            <stop offset="0%" stop-color="#2a2a2a"/>
+                            <stop offset="100%" stop-color="#1a1a1a"/>
+                        </linearGradient>
+                    </defs>
+                    <rect x="5" y="5" width="90" height="90" rx="18" fill="url(#g1)" />
+                    <g transform="translate(18,22)" fill="#fff">
+                        <path d="M22 6c-6 0-11 5-11 11 0 6 5 11 11 11s11-5 11-11c0-6-5-11-11-11zm0 18c-4 0-7-3-7-7s3-7 7-7 7 3 7 7-3 7-7 7z" opacity="0.95"/>
+                    </g>
+                </svg>
+            </div>
+        </div>
+        <h1 id="loginTitle">Canvas+2</h1>
+        <div class="sub">School Result Management</div>
+        <input type="email" id="email" placeholder="Email Address" aria-label="Email address">
+        <input type="password" id="password" placeholder="Password" aria-label="Password">
+        <!-- REMOVED onclick="handleLogin()" -->
+        <button id="loginBtn" class="btn-signin" aria-label="Sign in"><span>Sign In</span></button>
+        <div id="errorMsg" class="error" role="status" aria-live="polite"></div>
+    </div>
+
+    <!-- Custom Popup Modal -->
+    <div id="customPopup" class="custom-popup">
+        <div class="popup-content">
+            <h2 class="popup-title" id="popupTitle">Alert</h2>
+            <p class="popup-message" id="popupMessage"></p>
+            <div class="popup-buttons" id="popupButtons">
+                <button class="popup-btn popup-btn-primary" onclick="closeCustomPopup()">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        // Import from your local file
+        import { auth, db } from './firebase.js';
+        import { signInWithEmailAndPassword, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        // --- CUSTOM POPUP FUNCTIONS ---
+        window.showPopup = (title, message, buttons = null) => {
+            const popup = document.getElementById('customPopup');
+            document.getElementById('popupTitle').textContent = title;
+            document.getElementById('popupMessage').textContent = message;
+            
+            const buttonsContainer = document.getElementById('popupButtons');
+            if (buttons) {
+                buttonsContainer.innerHTML = buttons;
+            } else {
+                buttonsContainer.innerHTML = '<button class="popup-btn popup-btn-primary" onclick="closeCustomPopup()">OK</button>';
+            }
+            
+            popup.classList.add('show');
+        };
+
+        window.closeCustomPopup = () => {
+            const popup = document.getElementById('customPopup');
+            popup.classList.remove('show');
+        };
+
+        window.showError = (message) => {
+            showPopup('Error', message, '<button class="popup-btn popup-btn-primary" onclick="closeCustomPopup()">OK</button>');
+        };
+
+        window.showSuccess = (message) => {
+            showPopup('Success', message, '<button class="popup-btn popup-btn-primary" onclick="closeCustomPopup()">OK</button>');
+        };
+
+        // PWA Registration
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('./service-worker.js')
+                .catch(err => console.log("SW Error:", err));
+        }
+
+        const emailInput = document.getElementById('email');
+        const passInput = document.getElementById('password');
+        const loginBtn = document.getElementById('loginBtn');
+        const errorDiv = document.getElementById('errorMsg');
+
+        // Function Logic
+        async function handleLogin() {
+            const email = emailInput.value;
+            const password = passInput.value;
+
+            try {
+                loginBtn.textContent = "Loading...";
+                const userCredential = await signInWithEmailAndPassword(auth, email, password);
+                // Auth listener will handle redirect, but we can double check here
+                console.log("Logged in:", userCredential.user.uid);
+            } catch (error) {
+                console.error("Login Error:", error);
+                errorDiv.textContent = "Invalid Email or Password";
+                loginBtn.textContent = "Sign In";
+            }
+        }
+
+        // --- ATTACH EVENT LISTENER HERE ---
+        // This ensures the JS finds the button after it loads
+        if(loginBtn) {
+            loginBtn.addEventListener('click', handleLogin);
+        }
+        // Enter key submits when focused in password field
+        [emailInput, passInput].forEach(el => {
+            if(!el) return;
+            el.addEventListener('keydown', (e) => {
+                if(e.key === 'Enter') handleLogin();
+            });
+        });
+
+        // Logo kept static for performance - no animation added on load
+        const logoEl = document.getElementById('logo');
+
+        // Disable button while request in progress inside handler
+        const originalBtnText = loginBtn?.textContent || 'Sign In';
+        const wrapHandleLogin = async () => {
+            if(!loginBtn) return handleLogin();
+            loginBtn.disabled = true;
+            loginBtn.style.opacity = '0.95';
+            try { await handleLogin(); } finally { loginBtn.disabled = false; loginBtn.textContent = originalBtnText; loginBtn.style.opacity = ''; }
+        };
+        if(loginBtn) {
+            loginBtn.removeEventListener('click', handleLogin);
+            loginBtn.addEventListener('click', wrapHandleLogin);
+        }
+
+        // Check Role & Redirect
+        async function checkRole(uid) {
+            try {
+                const docRef = doc(db, "users", uid);
+                const docSnap = await getDoc(docRef);
+                
+                if (docSnap.exists()) {
+                    const role = docSnap.data().role;
+                    if (role === 'admin') window.location.href = 'admin.html';
+                    else if (role === 'teacher') window.location.href = 'teacher.html';
+                    else errorDiv.textContent = "No role assigned to this user.";
+                } else {
+                    errorDiv.textContent = "User record not found in database.";
+                    console.log("User exists in Auth but not Firestore 'users' collection.");
+                }
+            } catch (e) {
+                console.error("Role Check Error:", e);
+                errorDiv.textContent = "Error fetching user role.";
+            }
+        }
+
+        // Auto redirect if logged in
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                checkRole(user.uid);
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,1420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard</title>
+    <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
+    <style>
+        :root {
+            --glass: rgba(255, 255, 255, 0.6);
+            --primary: #1a1a1a;
+            --secondary: #2a2a2a;
+            --tertiary: #404040;
+            --accent: #808080;
+            --danger: #d32f2f;
+            --success: #388e3c;
+            --text: #000000;
+        }
+        body {
+            margin: 0;
+            background: #eef2f5;
+            font-family: -apple-system, sans-serif;
+            color: var(--text);
+            padding-bottom: 50px;
+        }
+        /* Navbar */
+        .nav {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(12px);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: 0.2s;
+            background: var(--secondary);
+            color: white;
+            margin-left: 10px;
+            border: 1px solid var(--tertiary);
+        }
+        .btn:hover {
+            background: var(--tertiary);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+        }
+        .btn-danger { background: var(--danger); border: 1px solid #c62828; }
+        .btn-danger:hover { background: #b71c1c; }
+        .btn-success { background: var(--success); border: 1px solid #2e7d32; }
+        .btn-success:hover { background: #1b5e20; }
+        .btn-outline { background: transparent; border: 1px solid var(--text); color: var(--text); }
+        
+        /* Container */
+        .container { max-width: 1200px; margin: 2rem auto; padding: 0 1rem; }
+        
+        /* Cards */
+        .card {
+            background: var(--glass);
+            border-radius: 16px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        }
+        
+        /* Forms */
+        .form-group { margin-bottom: 1rem; }
+        label { display: block; margin-bottom: 0.5rem; font-weight: 500; }
+        input, select {
+            width: 100%; padding: 10px;
+            border: 1px solid #ddd; border-radius: 8px;
+            box-sizing: border-box;
+        }
+        
+        /* Table */
+        .table-container {
+            overflow-x: auto;
+            border-radius: 12px;
+            background: white;
+            max-height: 70vh;
+        }
+        table { width: 100%; border-collapse: collapse; min-width: 800px; }
+        th, td { padding: 12px 15px; text-align: left; border-bottom: 1px solid #eee; }
+        th {
+            background: #f8f9fa;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        td input {
+            width: 60px;
+            padding: 5px;
+            text-align: center;
+            background: #fdfdfd;
+        }
+        
+        /* Modals */
+        .modal {
+            display: none; position: fixed; top: 0; left: 0;
+            width: 100%; height: 100%; background: rgba(0,0,0,0.4);
+            justify-content: center; align-items: center; z-index: 200;
+        }
+        .modal-content {
+            background: white; padding: 2rem; border-radius: 16px;
+            width: 90%; max-width: 500px;
+        }
+        
+        /* Custom Popup Styles */
+        .custom-popup {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        
+        .custom-popup.show {
+            display: flex;
+        }
+        
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+        
+        .popup-content {
+            background: white;
+            padding: 2rem;
+            border-radius: 12px;
+            max-width: 450px;
+            width: 90%;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            animation: slideUp 0.3s ease-out;
+        }
+        
+        @keyframes slideUp {
+            from {
+                transform: translateY(20px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+        
+        .popup-title {
+            margin: 0 0 1rem 0;
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: var(--primary);
+        }
+        
+        .popup-message {
+            margin-bottom: 1.5rem;
+            color: var(--text);
+            line-height: 1.5;
+        }
+        
+        .popup-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+        
+        .popup-btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: 0.3s;
+        }
+        
+        .popup-btn-primary {
+            background: var(--secondary);
+            color: white;
+            border: 1px solid var(--tertiary);
+        }
+        
+        .popup-btn-primary:hover {
+            background: var(--tertiary);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+        
+        .popup-btn-danger {
+            background: #d32f2f;
+            color: white;
+            border: 1px solid #c62828;
+        }
+        
+        .popup-btn-danger:hover {
+            background: #b71c1c;
+            box-shadow: 0 4px 12px rgba(211, 47, 47, 0.3);
+        }
+        
+        .popup-btn-secondary {
+            background: white;
+            color: var(--text);
+            border: 1px solid #ddd;
+        }
+        
+        .popup-btn-secondary:hover {
+            background: #f5f5f5;
+            border-color: var(--primary);
+        }
+        .project-item {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 1rem; background: white; margin-bottom: 10px;
+            border-radius: 10px; cursor: pointer; border: 1px solid transparent;
+        }
+        .project-item:hover { border-color: var(--primary); }
+        .active-project { border-color: var(--primary); background: #f0f7ff; }
+
+        .tags-input { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
+        .tag { background: #e0e0e0; padding: 4px 8px; border-radius: 4px; font-size: 0.85rem; }
+        
+        /* Excel-like table controls */
+        .table-controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            margin-bottom: 1rem;
+            padding: 1rem;
+            background: white;
+            border-radius: 8px;
+        }
+        
+        .table-controls label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 0;
+            font-weight: 500;
+        }
+        
+        .table-controls input {
+            width: 60px;
+            padding: 6px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        
+        .table-controls button {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            background: var(--success);
+            color: white;
+            cursor: pointer;
+            font-weight: 600;
+            transition: 0.2s;
+        }
+        
+        .table-controls button:hover {
+            opacity: 0.9;
+        }
+        
+        td input {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            text-align: center;
+            background: white;
+        }
+        
+        td input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px rgba(74, 144, 226, 0.1);
+        }
+        
+        .delete-btn {
+            background: var(--danger);
+            color: white;
+            border: none;
+            padding: 6px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: 0.2s;
+        }
+        
+        .delete-btn:hover {
+            opacity: 0.9;
+        }
+        
+        .teacher-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid #eee;
+            background: white;
+            transition: all 0.2s;
+        }
+        
+        .teacher-item:hover {
+            background: #f5f5f5;
+        }
+        
+        .teacher-item:last-child {
+            border-bottom: none;
+        }
+        
+        .teacher-info {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+        
+        .teacher-email {
+            font-weight: 600;
+            color: var(--text);
+        }
+        
+        .teacher-actions {
+            display: flex;
+            gap: 8px;
+        }
+        
+        .delete-teacher-btn {
+            background: var(--danger);
+            color: white;
+            border: none;
+            padding: 4px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: 0.2s;
+        }
+        
+        .delete-teacher-btn:hover {
+            opacity: 0.9;
+        }
+        
+        .custom-row-input {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+        
+        .custom-row-input input {
+            width: 120px !important;
+            padding: 6px;
+        }
+        
+        /* Search highlighting */
+        .search-highlight {
+            background: #e8e8e8 !important;
+            box-shadow: inset 0 0 0 2px #b3b3b3;
+            transition: all 0.3s;
+        }
+        
+        .search-hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <nav class="nav">
+        <h3>Admin Dashboard</h3>
+        <div>
+            <button class="btn btn-outline" onclick="openTeacherModal()">Manage Teachers</button>
+            <button class="btn" onclick="openImportModal()">📊 Import Excel</button>
+            <button class="btn" onclick="openProjectModal()">+ New Project</button>
+            <button class="btn btn-danger" onclick="logout()">Logout</button>
+        </div>
+    </nav>
+
+    <div class="container">
+        <!-- Project List -->
+        <div class="card">
+            <h2>Projects</h2>
+            <div id="projectList">Loading projects...</div>
+        </div>
+
+        <!-- Active Project Workspace -->
+        <div id="workspace" class="card" style="display:none;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+                <h2 id="currentProjectTitle">Project Name</h2>
+                <div>
+                    <button class="btn btn-success" id="publishBtn" onclick="togglePublish()">Publish</button>
+                    <button class="btn btn-outline" onclick="exportToExcel()">Export Excel</button>
+                    <button class="btn btn-danger" onclick="deleteProject()">Delete</button>
+                </div>
+            </div>
+            
+            <!-- Table Controls -->
+            <div class="table-controls">
+                <label>Add Rows: 
+                    <input type="number" id="rowCountInput" value="1" min="1">
+                </label>
+                <button onclick="addMoreRows()">+ Add Rows</button>
+                
+                <span style="margin-left: 20px; border-left: 1px solid #ddd; padding-left: 20px; display: flex; gap: 8px; align-items: center;">
+                    <label>Custom Symbol: 
+                        <input type="text" id="customSymbolInput" placeholder="e.g., 11050">
+                    </label>
+                    <button onclick="addCustomRow()" style="background: var(--primary);">+ Add Custom</button>
+                </span>
+                
+                <span style="margin-left: 20px; border-left: 1px solid #ddd; padding-left: 20px; display: flex; gap: 8px; align-items: center;">
+                    <label>Search Symbol: 
+                        <input type="text" id="searchSymbolInput" placeholder="Search..." onkeyup="searchSymbol(this.value)">
+                    </label>
+                    <button onclick="clearSearch()" style="background: #999;">Clear</button>
+                </span>
+            </div>
+            
+            <div class="table-container">
+                <table id="resultTable">
+                    <thead><tr id="tableHead"></tr></thead>
+                    <tbody id="tableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Create Project Modal -->
+    <div id="projectModal" class="modal">
+        <div class="modal-content">
+            <h3>Create / Edit Project</h3>
+            <input type="hidden" id="pId">
+            <div class="form-group"><label>Project Name</label><input type="text" id="pName"></div>
+            <div class="form-group"><label>Academic Year</label><input type="text" id="pYear"></div>
+            <div class="form-group">
+                <label>Class</label>
+                <select id="pClass">
+                    <option value="11">Class 11</option>
+                    <option value="12">Class 12</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Subjects (comma separated)</label>
+                <div id="subjectTagsContainer" style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; min-height: 32px; align-items: flex-start;">
+                </div>
+                <input type="text" id="pSubjects" placeholder="Type subject and press Enter or comma" onkeydown="handleSubjectInput(event)">
+            </div>
+            <div class="form-group">
+                <label>Roll Number Range</label>
+                <div style="display:flex; gap:10px;">
+                    <input type="number" id="pStart" placeholder="Start (1)">
+                    <input type="number" id="pEnd" placeholder="End (200)">
+                </div>
+            </div>
+            <button class="btn" onclick="saveProject()">Save Project</button>
+            <button class="btn btn-outline" onclick="closeModal('projectModal')">Cancel</button>
+        </div>
+    </div>
+
+    <!-- Teacher Modal -->
+    <div id="teacherModal" class="modal">
+        <div class="modal-content" style="max-width: 700px; max-height: 85vh; overflow-y: auto;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                <h3 style="margin: 0;">Manage Teachers</h3>
+                <button class="btn btn-outline" onclick="closeModal('teacherModal')" style="margin: 0;">Close</button>
+            </div>
+            
+            <!-- Existing Teachers List -->
+            <div style="margin-bottom: 2rem;">
+                <h4 style="margin-top: 0; padding-bottom: 0.5rem; border-bottom: 2px solid var(--primary);">Registered Teachers</h4>
+                <div id="teachersList" style="background: white; border-radius: 8px; max-height: 300px; overflow-y: auto;">
+                    <p style="text-align: center; color: #999; padding: 1rem;">Loading teachers...</p>
+                </div>
+            </div>
+            
+            <!-- Register New Teacher -->
+            <div style="background: #f9f9f9; padding: 1.5rem; border-radius: 8px;">
+                <h4 style="margin-top: 0; margin-bottom: 1rem;">Register New Teacher</h4>
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="tEmail" placeholder="teacher@example.com">
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="tPass" placeholder="Enter password">
+                </div>
+                <button class="btn" onclick="createTeacher()">Create Account</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Password Reset Modal -->
+    <div id="resetPasswordModal" class="modal">
+        <div class="modal-content">
+            <h3>Reset Teacher Password</h3>
+            <div class="form-group">
+                <label>Teacher Email</label>
+                <input type="email" id="resetEmail" disabled style="background: #f5f5f5; color: #999;">
+            </div>
+            <div class="form-group">
+                <label>New Password</label>
+                <input type="password" id="resetPassword" placeholder="Enter new password">
+            </div>
+            <div class="form-group">
+                <label>Confirm Password</label>
+                <input type="password" id="resetPasswordConfirm" placeholder="Confirm password">
+            </div>
+            <button class="btn" onclick="confirmPasswordReset()">Reset Password</button>
+            <button class="btn btn-outline" onclick="closeModal('resetPasswordModal')">Cancel</button>
+        </div>
+    </div>
+
+    <!-- Custom Popup Modal -->
+    <div id="customPopup" class="custom-popup">
+        <div class="popup-content">
+            <h2 class="popup-title" id="popupTitle">Alert</h2>
+            <p class="popup-message" id="popupMessage"></p>
+            <div class="popup-buttons" id="popupButtons">
+                <button class="popup-btn popup-btn-primary" onclick="closeCustomPopup()">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Import Excel Modal -->
+    <div id="importModal" class="modal">
+        <div class="modal-content" style="max-width: 700px; max-height: 85vh; overflow-y: auto;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                <h3 style="margin: 0;">Import Project from Excel</h3>
+                <button class="btn btn-outline" onclick="closeModal('importModal')" style="margin: 0;">Close</button>
+            </div>
+            
+            <!-- File Upload Section -->
+            <div style="background: #f9f9f9; padding: 1.5rem; border-radius: 8px; margin-bottom: 1.5rem;">
+                <div class="form-group">
+                    <label style="font-weight: 600;">Upload Excel File (.xlsx)</label>
+                    <input type="file" id="excelFile" accept=".xlsx,.xls" onchange="previewExcelFile(event)">
+                    <small style="color: #999; display: block; margin-top: 8px;">
+                        Format: First column should be "Symbol No", followed by subject columns with marks
+                    </small>
+                </div>
+            </div>
+            
+            <!-- Project Settings -->
+            <div style="background: white; padding: 1.5rem; border-radius: 8px; border: 1px solid #ddd; margin-bottom: 1.5rem;">
+                <h4 style="margin-top: 0; margin-bottom: 1rem;">Project Details</h4>
+                <div class="form-group">
+                    <label>Project Name</label>
+                    <input type="text" id="importProjectName" placeholder="e.g., Mid-term Exam 2024">
+                </div>
+                <div class="form-group">
+                    <label>Academic Year</label>
+                    <input type="text" id="importAcademicYear" placeholder="e.g., 2024-25">
+                </div>
+                <div class="form-group">
+                    <label>Class</label>
+                    <select id="importClass">
+                        <option value="11">Class 11</option>
+                        <option value="12">Class 12</option>
+                    </select>
+                </div>
+            </div>
+            
+            <!-- Preview Section -->
+            <div id="previewSection" style="display: none; margin-bottom: 1.5rem;">
+                <h4 style="margin-top: 0; padding-bottom: 0.5rem; border-bottom: 2px solid var(--primary);">Preview Data (First 5 Rows)</h4>
+                <div style="max-height: 300px; overflow-auto; border-radius: 8px; border: 1px solid #ddd;">
+                    <table id="previewTable" style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
+                        <thead></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+                <small style="color: #999; display: block; margin-top: 8px;">
+                    Detected subjects: <span id="detectedSubjects" style="font-weight: 600;"></span>
+                </small>
+            </div>
+            
+            <!-- Action Buttons -->
+            <div style="display: flex; gap: 10px; justify-content: flex-end;">
+                <button class="btn btn-outline" onclick="closeModal('importModal')">Cancel</button>
+                <button class="btn btn-success" id="importBtn" onclick="importFromExcel()" style="display: none;">Import Project</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { auth, db, app } from './firebase.js';
+        import { signOut, signInWithEmailAndPassword, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot, setDoc, getDocs, getDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getAuth, createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+
+        let currentProject = null;
+        let unsubscribeResults = null;
+
+        // --- CUSTOM POPUP FUNCTIONS ---
+        window.showPopup = (title, message, buttons = null) => {
+            const popup = document.getElementById('customPopup');
+            document.getElementById('popupTitle').textContent = title;
+            document.getElementById('popupMessage').textContent = message;
+            
+            const buttonsContainer = document.getElementById('popupButtons');
+            if (buttons) {
+                buttonsContainer.innerHTML = buttons;
+            } else {
+                buttonsContainer.innerHTML = '<button class="popup-btn popup-btn-primary" onclick="closeCustomPopup()">OK</button>';
+            }
+            
+            popup.classList.add('show');
+        };
+
+        window.closeCustomPopup = () => {
+            const popup = document.getElementById('customPopup');
+            popup.classList.remove('show');
+        };
+
+        window.showConfirm = (title, message, onConfirm, params = null) => {
+            window._currentConfirmCallback = onConfirm;
+            window._currentConfirmParams = params;
+            const buttons = `
+                <button class="popup-btn popup-btn-secondary" onclick="closeCustomPopup()">Cancel</button>
+                <button class="popup-btn popup-btn-danger" onclick="closeCustomPopup(); window._currentConfirmCallback(window._currentConfirmParams);">Confirm</button>
+            `;
+            showPopup(title, message, buttons);
+        };
+
+        window.showSuccess = (message) => {
+            showPopup('Success', message, '<button class="popup-btn popup-btn-primary" onclick="closeCustomPopup()">OK</button>');
+        };
+
+        window.showError = (message) => {
+            showPopup('Error', message, '<button class="popup-btn popup-btn-primary" onclick="closeCustomPopup()">OK</button>');
+        };
+
+        // --- AUTH ---
+        window.logout = () => signOut(auth).then(() => window.location.href = 'index.html');
+
+        // --- PROJECTS ---
+        // Initialization of project listeners is deferred until we verify admin authentication
+        const projectsRef = collection(db, 'projects');
+
+        async function initAdmin() {
+            // subscribe to projects collection
+            onSnapshot(projectsRef, (snapshot) => {
+                const list = document.getElementById('projectList');
+                list.innerHTML = '';
+                snapshot.forEach(docSnap => {
+                    const data = docSnap.data();
+                    const div = document.createElement('div');
+                    div.className = `project-item ${currentProject?.id === docSnap.id ? 'active-project' : ''}`;
+                    const projectData = { id: docSnap.id, ...data };
+                    div.innerHTML = `
+                        <div><strong>${data.name}</strong> (${data.year}) - Class ${data.classLevel}</div>
+                        <small>${data.isPublished ? '🟢 Published' : '🔴 Draft'}</small>
+                    `;
+                    div.onclick = () => loadProject(docSnap.id, data);
+                    
+                    // Add edit button
+                    const editBtn = document.createElement('button');
+                    editBtn.className = 'btn';
+                    editBtn.style.cssText = 'margin-top: 8px; font-size: 0.8rem; padding: 4px 8px;';
+                    editBtn.textContent = 'Edit';
+                    editBtn.onclick = (e) => {
+                        e.stopPropagation();
+                        openProjectModal(projectData);
+                    };
+                    div.appendChild(editBtn);
+                    
+                    list.appendChild(div);
+                });
+            });
+        }
+
+        // Require auth and admin role before initializing admin UI
+        onAuthStateChanged(auth, async (user) => {
+            if (!user) {
+                // not signed in -> redirect to admin login
+                window.location.href = 'admin-login.html';
+                return;
+            }
+
+            try {
+                const ud = await getDoc(doc(db, 'users', user.uid));
+                if (!ud.exists() || ud.data().role !== 'admin') {
+                    // not an admin -> sign out and redirect to admin login
+                    await signOut(auth);
+                    window.location.href = 'admin-login.html';
+                    return;
+                }
+
+                // user is admin, proceed with initializing admin UI
+                initAdmin();
+            } catch (e) {
+                console.error('Auth role check failed', e);
+                await signOut(auth);
+                window.location.href = 'admin-login.html';
+            }
+        });
+
+        window.loadProject = (id, data) => {
+            currentProject = { id, ...data };
+            document.getElementById('currentProjectTitle').textContent = `${data.name} (Class ${data.classLevel})`;
+            document.getElementById('workspace').style.display = 'block';
+            document.getElementById('publishBtn').textContent = data.isPublished ? "Unpublish" : "Publish";
+            
+            // Re-highlight list
+            document.querySelectorAll('.project-item').forEach(el => el.classList.remove('active-project'));
+            
+            renderTableStructure();
+            listenToResults();
+        };
+
+        // --- TABLE LOGIC ---
+        let maxRoll = 0; // Track the highest roll number for adding rows
+        
+        function renderTableStructure() {
+            const thead = document.getElementById('tableHead');
+            const tbody = document.getElementById('tableBody');
+            
+            // Header
+            let headerHTML = `<th>Symbol No</th>`;
+            currentProject.subjects.forEach(sub => {
+                headerHTML += `<th>${sub}</th>`;
+            });
+            headerHTML += `<th style="width: 80px;">Delete</th>`; // Delete column
+            thead.innerHTML = headerHTML;
+            
+            // Generate Rows based on Range
+            tbody.innerHTML = ''; // Clear current
+            
+            const start = parseInt(currentProject.startRoll);
+            const end = parseInt(currentProject.endRoll);
+            const classPrefix = currentProject.classLevel;
+            maxRoll = end;
+
+            for (let i = start; i <= end; i++) {
+                const symbol = `${classPrefix}${String(i).padStart(3, '0')}`;
+                addRowToTable(symbol, i, false);
+            }
+        }
+        
+        function addRowToTable(symbol, rollNumber, isCustom = false) {
+            const tbody = document.getElementById('tableBody');
+            let rowHTML = `<td>${symbol}</td>`;
+            
+            currentProject.subjects.forEach(sub => {
+                rowHTML += `<td><input type="number" min="0" max="100" 
+                    data-symbol="${symbol}" 
+                    data-subject="${sub}"
+                    data-roll="${rollNumber}"
+                    data-custom="${isCustom}"
+                    onkeypress="handleTableKeypress(event, this)"
+                    onblur="saveMark(this)"></td>`;
+            });
+            
+            rowHTML += `<td><button class="delete-btn" onclick="deleteRow('${symbol}')">Delete</button></td>`;
+
+            const tr = document.createElement('tr');
+            tr.id = `row-${symbol}`;
+            tr.innerHTML = rowHTML;
+            tbody.appendChild(tr);
+        }
+
+        // Excel-like navigation
+        window.handleTableKeypress = (event, input) => {
+            const tbody = document.getElementById('tableBody');
+            const allInputs = Array.from(tbody.querySelectorAll('input'));
+            const currentIndex = allInputs.indexOf(input);
+            
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                // Move to input below (next row, same column)
+                const cellIndex = Array.from(input.parentElement.parentElement.children).indexOf(input.parentElement);
+                const nextRow = input.parentElement.parentElement.nextElementSibling;
+                
+                if (nextRow) {
+                    const nextInput = nextRow.children[cellIndex].querySelector('input');
+                    if (nextInput) {
+                        nextInput.focus();
+                        nextInput.select();
+                    }
+                }
+            } else if (event.key === 'Tab') {
+                // Tab will naturally move to next cell, but we can save first
+                saveMark(input);
+            }
+        };
+        
+        window.addMoreRows = () => {
+            const rowCount = parseInt(document.getElementById('rowCountInput').value) || 1;
+            const classPrefix = currentProject.classLevel;
+            
+            for (let i = 0; i < rowCount; i++) {
+                maxRoll++;
+                const symbol = `${classPrefix}${String(maxRoll).padStart(3, '0')}`;
+                addRowToTable(symbol, maxRoll, false);
+            }
+            
+            // Reset input
+            document.getElementById('rowCountInput').value = 1;
+        };
+        
+        window.addCustomRow = () => {
+            const customSymbol = document.getElementById('customSymbolInput').value.trim();
+            
+            if (!customSymbol) {
+                showError('Please enter a symbol number');
+                return;
+            }
+            
+            // Check if row already exists
+            if (document.getElementById(`row-${customSymbol}`)) {
+                showError('This symbol number already exists!');
+                return;
+            }
+            
+            addRowToTable(customSymbol, customSymbol, true);
+            
+            // Reset input
+            document.getElementById('customSymbolInput').value = '';
+        };
+        
+        window.deleteRow = async (symbol) => {
+            showConfirm('Confirm Delete', `Are you sure you want to delete row with symbol ${symbol}?`, performDeleteRow, symbol);
+        };
+        
+        window.performDeleteRow = async (symbol) => {
+            const row = document.getElementById(`row-${symbol}`);
+            if (row) {
+                row.remove();
+            }
+            
+            // Delete from Firebase
+            try {
+                const docRef = doc(db, `projects/${currentProject.id}/students`, symbol);
+                await deleteDoc(docRef);
+                console.log(`Row ${symbol} deleted`);
+            } catch (error) {
+                console.error('Error deleting row:', error);
+                showError('Error deleting row');
+            }
+        };
+        
+        window.searchSymbol = (searchTerm) => {
+            const tbody = document.getElementById('tableBody');
+            const rows = tbody.querySelectorAll('tr');
+            const term = searchTerm.trim().toLowerCase();
+            
+            let foundCount = 0;
+            let firstMatch = null;
+            
+            rows.forEach(row => {
+                const symbolCell = row.children[0];
+                const symbol = symbolCell.textContent.toLowerCase();
+                
+                if (symbol.includes(term)) {
+                    row.classList.remove('search-hidden');
+                    row.classList.add('search-highlight');
+                    foundCount++;
+                    if (!firstMatch) firstMatch = row;
+                } else {
+                    row.classList.add('search-hidden');
+                    row.classList.remove('search-highlight');
+                }
+            });
+            
+            // Scroll to first match if found
+            if (firstMatch && term.length > 0) {
+                firstMatch.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+            
+            // Update results count
+            if (term.length > 0) {
+                console.log(`Found ${foundCount} matching symbol(s)`);
+            }
+        };
+        
+        window.clearSearch = () => {
+            const searchInput = document.getElementById('searchSymbolInput');
+            searchInput.value = '';
+            const tbody = document.getElementById('tableBody');
+            const rows = tbody.querySelectorAll('tr');
+            
+            rows.forEach(row => {
+                row.classList.remove('search-hidden');
+                row.classList.remove('search-highlight');
+            });
+        };
+
+        function listenToResults() {
+            if (unsubscribeResults) unsubscribeResults();
+            
+            const resultsRef = collection(db, `projects/${currentProject.id}/students`);
+            unsubscribeResults = onSnapshot(resultsRef, (snapshot) => {
+                snapshot.docChanges().forEach((change) => {
+                    const data = change.doc.data();
+                    const symbol = change.doc.id;
+                    if (change.type === "added" || change.type === "modified") {
+                        updateRowUI(symbol, data.marks);
+                    }
+                });
+            });
+        }
+
+        function updateRowUI(symbol, marks) {
+            if (!marks) return;
+            Object.entries(marks).forEach(([subject, score]) => {
+                const input = document.querySelector(`input[data-symbol="${symbol}"][data-subject="${subject}"]`);
+                if (input && document.activeElement !== input) {
+                    input.value = score;
+                }
+            });
+        }
+
+        window.saveMark = async (input) => {
+            const symbol = input.dataset.symbol;
+            const subject = input.dataset.subject;
+            const val = input.value;
+            
+            const docRef = doc(db, `projects/${currentProject.id}/students`, symbol);
+            
+            // Use set with merge to handle new documents or partial updates
+            await setDoc(docRef, {
+                symbolNumber: symbol,
+                marks: { [subject]: val } // Firestore merges maps automatically with set({..}, {merge:true})
+            }, { merge: true });
+        };
+
+        // --- ACTIONS ---
+        // Handle subject tag input
+        window.handleSubjectInput = (event) => {
+            const input = event.target;
+            if (event.key === 'Enter' || event.key === ',') {
+                event.preventDefault();
+                const subject = input.value.trim().replace(/,/g, '');
+                if (subject) {
+                    addSubjectTag(subject);
+                    input.value = '';
+                }
+            }
+        };
+
+        window.addSubjectTag = (subject) => {
+            const container = document.getElementById('subjectTagsContainer');
+            const subjects = Array.from(container.querySelectorAll('[data-subject]')).map(tag => tag.dataset.subject);
+            
+            if (subjects.includes(subject)) {
+                showError('Subject already added!');
+                return;
+            }
+            
+            const tag = document.createElement('div');
+            tag.dataset.subject = subject;
+            tag.style.cssText = 'display: flex; align-items: center; gap: 6px; background: var(--secondary); color: white; padding: 6px 12px; border-radius: 20px; font-size: 0.9rem; border: 1px solid var(--tertiary);';
+            tag.innerHTML = `
+                <span>${subject}</span>
+                <button type="button" onclick="removeSubjectTag(this)" style="background: none; border: none; color: white; cursor: pointer; padding: 0; font-size: 1.2rem; line-height: 1;">&times;</button>
+            `;
+            container.appendChild(tag);
+        };
+
+        window.removeSubjectTag = (btn) => {
+            btn.closest('[data-subject]').remove();
+        };
+
+        window.saveProject = async () => {
+            const id = document.getElementById('pId').value;
+            const name = document.getElementById('pName').value;
+            const year = document.getElementById('pYear').value;
+            const cls = document.getElementById('pClass').value;
+            const tagContainer = document.getElementById('subjectTagsContainer');
+            const subs = Array.from(tagContainer.querySelectorAll('[data-subject]')).map(tag => tag.dataset.subject);
+            const start = parseInt(document.getElementById('pStart').value);
+            const end = parseInt(document.getElementById('pEnd').value);
+            
+            if (!name || !year || subs.length === 0 || !start || !end) {
+                showError('Please fill all fields and add at least one subject');
+                return;
+            }
+            
+            const data = {
+                name, year, classLevel: cls, subjects: subs, 
+                startRoll: start, endRoll: end, 
+                isPublished: false
+            };
+
+            if (id) {
+                // Update existing project
+                await updateDoc(doc(db, 'projects', id), data);
+            } else {
+                // Create new project
+                await addDoc(collection(db, 'projects'), data);
+            }
+            
+            closeModal('projectModal');
+        };
+
+        window.togglePublish = async () => {
+            if(!currentProject) return;
+            const newVal = !currentProject.isPublished;
+            await updateDoc(doc(db, 'projects', currentProject.id), { isPublished: newVal });
+            currentProject.isPublished = newVal;
+            loadProject(currentProject.id, currentProject); // Refresh UI
+        };
+
+        window.deleteProject = async () => {
+            showConfirm('Confirm Delete', 'Are you sure? This deletes all results permanently.', performDeleteProject, null);
+        };
+
+        window.performDeleteProject = async () => {
+            if (!currentProject) return;
+            await deleteDoc(doc(db, 'projects', currentProject.id));
+            document.getElementById('workspace').style.display = 'none';
+            currentProject = null;
+        };
+
+        window.exportToExcel = async () => {
+            // Fetch all current marks
+            const studentsSnap = await getDocs(collection(db, `projects/${currentProject.id}/students`));
+            const marksMap = {};
+            studentsSnap.forEach(d => marksMap[d.id] = d.data().marks);
+
+            const data = [];
+            const start = parseInt(currentProject.startRoll);
+            const end = parseInt(currentProject.endRoll);
+            const prefix = currentProject.classLevel;
+
+            for(let i=start; i<=end; i++){
+                const sym = `${prefix}${String(i).padStart(3, '0')}`;
+                const row = { 'Symbol Number': sym };
+                currentProject.subjects.forEach(sub => {
+                    row[sub] = marksMap[sym]?.[sub] || '';
+                });
+                data.push(row);
+            }
+
+            const ws = XLSX.utils.json_to_sheet(data);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Results");
+            XLSX.writeFile(wb, `${currentProject.name}_Results.xlsx`);
+        };
+
+        // --- TEACHER MGMT (Secondary App Technique) ---
+        window.loadTeachers = async () => {
+            try {
+                const teachersSnap = await getDocs(collection(db, 'users'));
+                const teachersList = document.getElementById('teachersList');
+                
+                const teachers = [];
+                teachersSnap.forEach(doc => {
+                    if (doc.data().role === 'teacher') {
+                        teachers.push({
+                            uid: doc.id,
+                            email: doc.data().email
+                        });
+                    }
+                });
+                
+                if (teachers.length === 0) {
+                    teachersList.innerHTML = '<p style="text-align: center; color: #999; padding: 1rem;">No teachers registered yet</p>';
+                    return;
+                }
+                
+                teachersList.innerHTML = teachers.map(teacher => `
+                    <div class="teacher-item">
+                        <div class="teacher-info">
+                            <span class="teacher-email">${teacher.email}</span>
+                            <small style="color: #999;">ID: ${teacher.uid.substring(0, 8)}...</small>
+                        </div>
+                        <div class="teacher-actions">
+                            <button class="delete-teacher-btn" style="background: #ff9800;" onclick="openResetPasswordModal('${teacher.uid}', '${teacher.email}')">Reset Password</button>
+                            <button class="delete-teacher-btn" onclick="deleteTeacher('${teacher.uid}', '${teacher.email}')">Delete</button>
+                        </div>
+                    </div>
+                `).join('');
+            } catch (error) {
+                console.error('Error loading teachers:', error);
+                document.getElementById('teachersList').innerHTML = '<p style="color: red;">Error loading teachers</p>';
+            }
+        };
+        
+        window.deleteTeacher = async (uid, email) => {
+            showConfirm('Confirm Delete', `Delete teacher account for ${email}? This action cannot be undone.`, performDeleteTeacher, { uid, email });
+        };
+
+        window.performDeleteTeacher = async (params) => {
+            const { uid, email } = params;
+            try {
+                // Delete from Firestore
+                await deleteDoc(doc(db, 'users', uid));
+                
+                // Reload teachers list
+                await loadTeachers();
+                showSuccess(`Teacher ${email} deleted successfully`);
+            } catch (error) {
+                console.error('Error deleting teacher:', error);
+                showError('Error deleting teacher: ' + error.message);
+            }
+        };
+
+        window.createTeacher = async () => {
+            const email = document.getElementById('tEmail').value.trim();
+            const pass = document.getElementById('tPass').value;
+            
+            if (!email || !pass) {
+                showError('Please enter email and password');
+                return;
+            }
+            
+            // Initialize secondary app to avoid logging out admin
+            const secondaryApp = initializeApp(app.options, "Secondary");
+            const secondaryAuth = getAuth(secondaryApp);
+
+            try {
+                const uc = await createUserWithEmailAndPassword(secondaryAuth, email, pass);
+                // Set role in main Firestore
+                await setDoc(doc(db, "users", uc.user.uid), {
+                    email: email,
+                    role: 'teacher'
+                });
+                
+                // Clear form
+                document.getElementById('tEmail').value = '';
+                document.getElementById('tPass').value = '';
+                
+                // Reload teachers list
+                await loadTeachers();
+                
+                showSuccess('Teacher created successfully!');
+                secondaryAuth.signOut(); // Clean up
+            } catch (e) {
+                showError('Error: ' + e.message);
+            }
+        };
+        
+        let resetPasswordData = { uid: null, email: null };
+        
+        window.openResetPasswordModal = (uid, email) => {
+            resetPasswordData = { uid, email };
+            document.getElementById('resetEmail').value = email;
+            document.getElementById('resetPassword').value = '';
+            document.getElementById('resetPasswordConfirm').value = '';
+            document.getElementById('resetPasswordModal').style.display = 'flex';
+        };
+        
+        window.confirmPasswordReset = async () => {
+            const newPassword = document.getElementById('resetPassword').value;
+            const confirmPassword = document.getElementById('resetPasswordConfirm').value;
+            
+            if (!newPassword || !confirmPassword) {
+                showError('Please enter and confirm the new password');
+                return;
+            }
+            
+            if (newPassword !== confirmPassword) {
+                showError('Passwords do not match');
+                return;
+            }
+            
+            if (newPassword.length < 6) {
+                showError('Password must be at least 6 characters');
+                return;
+            }
+            
+            try {
+                // Create secondary app to reset the teacher's password
+                const secondaryApp = initializeApp(app.options, "Secondary");
+                const secondaryAuth = getAuth(secondaryApp);
+                
+                // Sign in as the teacher temporarily
+                await signInWithEmailAndPassword(secondaryAuth, resetPasswordData.email, 'tempPassword');
+            } catch (e) {
+                // If sign in fails, we need to delete and recreate the account
+                // This is a workaround since admin SDK is not available in client-side
+            }
+            
+            try {
+                // Delete the old teacher account from Firebase Auth
+                const secondaryApp = initializeApp(app.options, "Secondary_" + Date.now());
+                const secondaryAuth = getAuth(secondaryApp);
+                
+                // Create new account with same email and new password
+                const newUser = await createUserWithEmailAndPassword(secondaryAuth, resetPasswordData.email, newPassword);
+                
+                // Update Firestore to link new UID (if needed) or keep old UID reference
+                // For now, we'll delete old and use new
+                await deleteDoc(doc(db, 'users', resetPasswordData.uid));
+                
+                // Add new user record
+                await setDoc(doc(db, 'users', newUser.user.uid), {
+                    email: resetPasswordData.email,
+                    role: 'teacher'
+                });
+                
+                showSuccess('Password reset successfully! Teacher can now login with the new password.');
+                closeModal('resetPasswordModal');
+                await loadTeachers(); // Refresh the list
+                
+                secondaryAuth.signOut();
+            } catch (error) {
+                console.error('Password reset error:', error);
+                showError('Error resetting password: ' + error.message);
+            }
+        };
+
+        // --- UI HELPERS ---
+        window.openProjectModal = (project = null) => {
+            document.getElementById('pId').value = project?.id || '';
+            document.getElementById('pName').value = project?.name || '';
+            document.getElementById('pYear').value = project?.year || '';
+            document.getElementById('pClass').value = project?.classLevel || '11';
+            document.getElementById('pSubjects').value = '';
+            const tagContainer = document.getElementById('subjectTagsContainer');
+            tagContainer.innerHTML = '';
+            if (project?.subjects) {
+                project.subjects.forEach(sub => addSubjectTag(sub));
+            }
+            document.getElementById('pStart').value = project?.startRoll || 1;
+            document.getElementById('pEnd').value = project?.endRoll || 200;
+            document.getElementById('projectModal').style.display = 'flex';
+        };
+        window.openTeacherModal = () => {
+            document.getElementById('teacherModal').style.display = 'flex';
+            loadTeachers(); // Load teachers when modal opens
+        };
+        window.openImportModal = () => {
+            // Reset import modal
+            document.getElementById('excelFile').value = '';
+            document.getElementById('importProjectName').value = '';
+            document.getElementById('importAcademicYear').value = '';
+            document.getElementById('importClass').value = '11';
+            document.getElementById('previewSection').style.display = 'none';
+            document.getElementById('importBtn').style.display = 'none';
+            document.getElementById('importModal').style.display = 'flex';
+        };
+        window.closeModal = (id) => document.getElementById(id).style.display = 'none';
+
+        // --- EXCEL IMPORT FUNCTIONS ---
+        let importedExcelData = null;
+        let importedSubjects = [];
+
+        window.previewExcelFile = async (event) => {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            try {
+                const arrayBuffer = await file.arrayBuffer();
+                const workbook = XLSX.read(arrayBuffer, { type: 'array' });
+                const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                const jsonData = XLSX.utils.sheet_to_json(firstSheet);
+
+                if (jsonData.length === 0) {
+                    showError('Excel file is empty!');
+                    return;
+                }
+
+                // Extract subjects from first row (all columns except Symbol No)
+                const firstRow = jsonData[0];
+                const allColumns = Object.keys(firstRow);
+                
+                // Find Symbol No column
+                const symbolKey = allColumns.find(col => 
+                    col.toLowerCase().includes('symbol') || 
+                    col.toLowerCase().includes('roll') ||
+                    col.toLowerCase().includes('number')
+                );
+
+                if (!symbolKey) {
+                    showError('Excel file must have a "Symbol No" or "Roll Number" column!');
+                    return;
+                }
+
+                // Extract subjects (all columns except Symbol)
+                importedSubjects = allColumns.filter(col => col !== symbolKey);
+
+                if (importedSubjects.length === 0) {
+                    showError('Excel file must have at least one subject column!');
+                    return;
+                }
+
+                // Store data with normalized keys
+                importedExcelData = jsonData.map(row => {
+                    const normalized = { symbol: row[symbolKey] };
+                    importedSubjects.forEach(subject => {
+                        normalized[subject] = row[subject] || '';
+                    });
+                    return normalized;
+                });
+
+                // Show preview
+                showExcelPreview();
+                document.getElementById('importBtn').style.display = 'block';
+                showSuccess('Excel file loaded successfully!');
+            } catch (error) {
+                console.error('Error reading Excel:', error);
+                showError('Error reading Excel file: ' + error.message);
+            }
+        };
+
+        window.showExcelPreview = () => {
+            const previewTable = document.getElementById('previewTable');
+            const thead = previewTable.querySelector('thead');
+            const tbody = previewTable.querySelector('tbody');
+
+            // Create header
+            let headerHTML = `<th style="padding: 10px; text-align: left; border-bottom: 2px solid #ddd; background: #f5f5f5;">Symbol</th>`;
+            importedSubjects.forEach(subject => {
+                headerHTML += `<th style="padding: 10px; text-align: left; border-bottom: 2px solid #ddd; background: #f5f5f5;">${subject}</th>`;
+            });
+            thead.innerHTML = headerHTML;
+
+            // Show first 5 rows
+            tbody.innerHTML = '';
+            importedExcelData.slice(0, 5).forEach((row, index) => {
+                let rowHTML = `<td style="padding: 8px 10px; border-bottom: 1px solid #eee;">${row.symbol}</td>`;
+                importedSubjects.forEach(subject => {
+                    rowHTML += `<td style="padding: 8px 10px; border-bottom: 1px solid #eee;">${row[subject] || '-'}</td>`;
+                });
+                const tr = document.createElement('tr');
+                if (index % 2 === 0) tr.style.backgroundColor = '#fafafa';
+                tr.innerHTML = rowHTML;
+                tbody.appendChild(tr);
+            });
+
+            // Show detected subjects
+            document.getElementById('detectedSubjects').textContent = importedSubjects.join(', ');
+            document.getElementById('previewSection').style.display = 'block';
+        };
+
+        window.importFromExcel = async () => {
+            if (!importedExcelData || importedExcelData.length === 0) {
+                showError('No data to import!');
+                return;
+            }
+
+            const projectName = document.getElementById('importProjectName').value.trim();
+            const academicYear = document.getElementById('importAcademicYear').value.trim();
+            const classLevel = document.getElementById('importClass').value;
+
+            if (!projectName || !academicYear) {
+                showError('Please fill in Project Name and Academic Year');
+                return;
+            }
+
+            try {
+                // Show loading state
+                document.getElementById('importBtn').disabled = true;
+                document.getElementById('importBtn').textContent = 'Importing...';
+
+                // Extract roll numbers from symbols
+                const rollNumbers = importedExcelData
+                    .map(row => {
+                        const match = row.symbol.toString().match(/\d+$/);
+                        return match ? parseInt(match[0]) : null;
+                    })
+                    .filter(num => num !== null);
+
+                const startRoll = Math.min(...rollNumbers);
+                const endRoll = Math.max(...rollNumbers);
+
+                // Create project document
+                const projectData = {
+                    name: projectName,
+                    year: academicYear,
+                    classLevel: classLevel,
+                    subjects: importedSubjects,
+                    startRoll: startRoll,
+                    endRoll: endRoll,
+                    isPublished: false
+                };
+
+                // Add project to Firestore
+                const projectRef = await addDoc(collection(db, 'projects'), projectData);
+                const projectId = projectRef.id;
+
+                // Import all student data
+                let successCount = 0;
+                for (const row of importedExcelData) {
+                    const marks = {};
+                    importedSubjects.forEach(subject => {
+                        const value = row[subject];
+                        marks[subject] = value !== '' && value !== null && value !== undefined ? value : '';
+                    });
+
+                    await setDoc(
+                        doc(db, `projects/${projectId}/students`, row.symbol.toString()),
+                        {
+                            symbolNumber: row.symbol.toString(),
+                            marks: marks
+                        }
+                    );
+                    successCount++;
+                }
+
+                // Reset form
+                document.getElementById('importBtn').disabled = false;
+                document.getElementById('importBtn').textContent = 'Import Project';
+                closeModal('importModal');
+                document.getElementById('excelFile').value = '';
+                
+                showSuccess(`Project "${projectName}" imported successfully with ${successCount} student records!`);
+            } catch (error) {
+                console.error('Error importing project:', error);
+                document.getElementById('importBtn').disabled = false;
+                document.getElementById('importBtn').textContent = 'Import Project';
+                showError('Error importing project: ' + error.message);
+            }
+        };
+    </script>
+</body>
+</html>
